@@ -1,0 +1,9 @@
+pyinstaller==6.20.0
+sv-ttk==2.6.0
+keyboard==0.13.5
+mouse==0.7.1
+pywin32==311
+wmi==1.5.1
+requests==2.32.3
+pillow==12.2.0
+win11toast==0.32
