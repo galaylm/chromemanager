@@ -321,7 +321,7 @@ def build():
     
     # 需要的包和版本列表
     required_packages = {
-        'pyinstaller': '6.12.0',
+        'pyinstaller': '6.20.0',
         'sv-ttk': '2.6.0',
         'keyboard': '0.13.5',
         'mouse': '0.7.1',
