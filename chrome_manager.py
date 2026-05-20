@@ -62,6 +62,12 @@ def run_as_admin():
     # 以管理员权限重新运行程序
     ctypes.windll.shell32.ShellExecuteW(None, "runas", sys.executable, " ".join(sys.argv), None, 1)
 
+LICENSE_KEYS = [
+    "DS-2025-ALPHA",
+    "DS-2025-BETA",
+    "DS-2025-PRO",
+]
+
 class ChromeManager:
     def __init__(self):
         """初始化"""
@@ -97,7 +103,11 @@ class ChromeManager:
             if messagebox.askyesno("权限不足", "需要管理员权限才能运行同步功能。\n是否以管理员身份重新启动程序？"):
                 run_as_admin()
                 sys.exit()
-                
+
+        # License verification
+        if not self.verify_license():
+            sys.exit()
+
         # 确保settings.json文件存在
         if not os.path.exists('settings.json'):
             with open('settings.json', 'w', encoding='utf-8') as f:
@@ -280,6 +290,65 @@ class ChromeManager:
         # 安排延迟初始化
         self.root.after(100, self.delayed_initialization) 
         print(f"[{time.time() - self.start_time:.3f}s] __init__ 完成, 已安排延迟初始化")
+
+    def verify_license(self):
+        """验证许可证"""
+        settings = self.load_settings()
+        saved_key = settings.get('license_key', '')
+
+        # 如果已有有效key，直接通过
+        if saved_key in LICENSE_KEYS:
+            return True
+
+        # 弹出输入窗口
+        dialog = tk.Toplevel()
+        dialog.title("License Verification")
+        dialog.geometry("400x160")
+        dialog.resizable(False, False)
+        dialog.attributes('-topmost', True)
+
+        # 居中
+        dialog.update_idletasks()
+        w = dialog.winfo_width()
+        h = dialog.winfo_height()
+        x = (dialog.winfo_screenwidth() // 2) - (w // 2)
+        y = (dialog.winfo_screenheight() // 2) - (h // 2)
+        dialog.geometry(f'{w}x{h}+{x}+{y}')
+
+        ttk.Label(dialog, text="Enter License Key:", font=('Microsoft YaHei UI', 11)).pack(pady=(20, 5))
+        key_var = tk.StringVar()
+        key_entry = ttk.Entry(dialog, textvariable=key_var, width=40, font=('Microsoft YaHei UI', 11))
+        key_entry.pack(pady=5)
+        key_entry.focus()
+
+        result = {'ok': False}
+
+        def on_submit():
+            key = key_var.get().strip()
+            if key in LICENSE_KEYS:
+                settings['license_key'] = key
+                with open('settings.json', 'w', encoding='utf-8') as f:
+                    json.dump(settings, f, ensure_ascii=False, indent=4)
+                result['ok'] = True
+                dialog.destroy()
+            else:
+                messagebox.showerror("Error", "Invalid License Key")
+
+        def on_enter(e):
+            on_submit()
+
+        btn_frame = ttk.Frame(dialog)
+        btn_frame.pack(pady=15)
+        ttk.Button(btn_frame, text="Verify", command=on_submit, style='Accent.TButton').pack(side=tk.LEFT, padx=5)
+        ttk.Button(btn_frame, text="Cancel", command=lambda: dialog.destroy()).pack(side=tk.LEFT, padx=5)
+
+        key_entry.bind('<Return>', on_enter)
+
+        dialog.transient(dialog.master)
+        dialog.grab_set()
+        dialog.wait_window()
+
+        return result['ok']
 
     def create_styles(self):
         style = ttk.Style()
